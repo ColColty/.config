@@ -1,0 +1,18 @@
+profile = "sketchy"
+
+[profiles]
+
+[profiles.default]
+center = []
+leading = ["workspaces"]
+theme = "gruvbox"
+trailing = ["system-stats", "media", "wifi", "battery-details", "clock"]
+
+[profiles.default.widgets]
+
+[profiles.default.widgets.active-window]
+display = "icon_only"
+maxWidth = 220.0
+
+[profiles.default.workspaceBar]
+position = "left"

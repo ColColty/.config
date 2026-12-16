@@ -1,0 +1,32 @@
+# Monochrome palette from sketchybar/colors.sh. Same values in light and dark:
+# the Sketchybar bar was always black.
+[light]
+background = "#000000"
+surface = "#1C1C1E"
+elevatedSurface = "#2C2C2E"
+foreground = "#FFFFFF"
+secondaryForeground = "#D1D1D6"
+mutedForeground = "#8E8E93"
+border = "#3A3A3C"
+accent = "#FFFFFF"
+accentForeground = "#000000"
+success = "#FFFFFF"
+warning = "#FF9F0A"
+error = "#FF453A"
+
+[dark]
+background = "#000000"
+surface = "#1C1C1E"
+elevatedSurface = "#2C2C2E"
+foreground = "#FFFFFF"
+secondaryForeground = "#D1D1D6"
+mutedForeground = "#8E8E93"
+border = "#3A3A3C"
+accent = "#FFFFFF"
+accentForeground = "#000000"
+success = "#FFFFFF"
+warning = "#FF9F0A"
+error = "#FF453A"
+
+[workspaceBar]
+barFill = "background"
