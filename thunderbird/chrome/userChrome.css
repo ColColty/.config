@@ -1365,23 +1365,23 @@ button.tab-close-button {
 }
 
 /* Read mail: quieter */
-#threadTree[rows="thread-card"] .card-layout:not([data-properties~="unread"], .selected) .card-container :is(.sender, .subject) {
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="unread"], .collapsed[data-properties~="hasUnread"], .selected) .card-container :is(.sender, .subject) {
   opacity: 0.78 !important;
 }
 
 /* Unread mail: bold, bright, with a blue bar on the left edge */
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .sender {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]) .card-container .sender {
   font-weight: 700 !important;
 }
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .subject {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]) .card-container .subject {
   font-weight: 600 !important;
   color: var(--g-text) !important;
 }
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .date {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]) .card-container .date {
   font-weight: 600 !important;
   color: AccentColor !important;
 }
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]) > td > .card-container {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]):not([data-properties~="dummy"]) > td > .card-container {
   box-shadow: inset 3px 0 0 AccentColor !important;
 }
 
@@ -1389,7 +1389,7 @@ button.tab-close-button {
 #threadTree[rows="thread-card"] .card-layout:hover > td > .card-container {
   box-shadow: none !important;
 }
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]):hover > td > .card-container {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]):not([data-properties~="dummy"]):hover > td > .card-container {
   box-shadow: inset 3px 0 0 AccentColor !important;
 }
 
@@ -1397,7 +1397,7 @@ button.tab-close-button {
 #threadTree[rows="thread-card"] .card-container .account-indicator {
   display: none !important;
 }
-#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]) .card-container .sender::before {
+#threadTree[rows="thread-card"] .card-layout:is([data-properties~="unread"], .collapsed[data-properties~="hasUnread"]):not([data-properties~="dummy"]) .card-container .sender::before {
   content: "" !important;
   display: inline-block !important;
   inline-size: 8px !important;
@@ -1429,4 +1429,54 @@ button.tab-close-button {
 }
 #threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td > .card-container {
   border-inline-start: 2px solid light-dark(#dadce0, #3a3a3c) !important;
+}
+
+/* 6. Loading bar: Thunderbird's own status-bar progress meter (shown while "Get Messages" and
+      other mail activity run) becomes a thin accent bar across the top of the window.
+      Indeterminate work (most IMAP checks) shows a sliding bar; known progress fills left to right. */
+#statusbar-progresspanel:not([hidden]) {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  inset-block-start: 0 !important;
+  block-size: 3px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  z-index: 10000 !important;
+  pointer-events: none !important;
+}
+#statusbar-progresspanel #statusbar-icon {
+  appearance: none !important;
+  display: block !important;
+  inline-size: 100% !important;
+  min-inline-size: 0 !important;
+  block-size: 3px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: color-mix(in srgb, AccentColor 18%, transparent) !important;
+  overflow: hidden !important;
+}
+/* Thunderbird's percentage is unreliable (it can read 100% as a fetch starts), so the fill is
+   hidden and the bar simply slides while mail activity is running. */
+#statusbar-progresspanel #statusbar-icon::-moz-progress-bar {
+  background: transparent !important;
+}
+#statusbar-progresspanel #statusbar-icon {
+  background:
+    linear-gradient(90deg, transparent, AccentColor, transparent) no-repeat,
+    color-mix(in srgb, AccentColor 18%, transparent) !important;
+  background-size: 35% 100%, 100% 100% !important;
+  animation: g-loading-slide 1.1s ease-in-out infinite !important;
+}
+@keyframes g-loading-slide {
+  from { background-position: -40% 0, 0 0; }
+  to   { background-position: 140% 0, 0 0; }
+}
+
+/* 7. A collapsed thread with unread replies looks like an unread email (background too, like the
+      theme does for unread rows), so new replies in an old thread are hard to miss. */
+#threadTree[rows="thread-card"] .card-layout.collapsed[data-properties~="hasUnread"]:not(.selected, :hover) {
+  --g-row-bg: var(--g-surface);
 }

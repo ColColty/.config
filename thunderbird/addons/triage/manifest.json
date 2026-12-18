@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2,
+  "name": "Triage (To Handle)",
+  "description": "A 'To Handle' folder over all inboxes, per-row Settle / Remind me / Working-on-it buttons (S / R / W), Vim keys (j k gg G h l Ctrl-d Ctrl-u) and left-bar shortcuts.",
+  "version": "1.2.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "triage-to-handle@local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "alarms"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "experiment_apis": {
+    "triage": {
+      "schema": "experiment/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "triage"
+          ]
+        ],
+        "script": "experiment/implementation.js"
+      }
+    }
+  }
+}

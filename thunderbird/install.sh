@@ -1,7 +1,8 @@
 #!/bin/bash
 # Link this Thunderbird theme into the default Thunderbird profile.
-#   ./install.sh          link chrome/*.css and copy user.js (then restart Thunderbird)
-#   ./install.sh remove   undo
+#   ./install.sh          link chrome/*.css, copy user.js, install the add-ons in addons/ (then restart)
+#   ./install.sh remove   undo (theme, user.js and these add-ons)
+# Add-ons are installed unsigned into the profile: Thunderbird asks to enable each one on next start.
 # Profile override: TB_PROFILE=/path/to/profile ./install.sh
 set -euo pipefail
 
@@ -26,6 +27,10 @@ if [[ "${1:-}" == "remove" ]]; then
     [[ -L "$PROFILE/chrome/$f" ]] && rm "$PROFILE/chrome/$f"
   done
   rm -f "$PROFILE/user.js"
+  for d in "$DIR"/addons/*/; do
+    id=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["browser_specific_settings"]["gecko"]["id"])' "$d/manifest.json")
+    rm -f "$PROFILE/extensions/$id.xpi" && echo "  [REMOVED] $id"
+  done
   echo "Removed from $PROFILE (prefs already applied stay; change them in Settings > Config Editor)."
   exit 0
 fi
@@ -43,4 +48,14 @@ for f in userChrome.css userContent.css; do
 done
 cp "$DIR/user.js" "$PROFILE/user.js"
 echo "  [COPIED] user.js"
+
+# Add-ons: zip each addons/<name>/ into the profile as <id>.xpi
+mkdir -p "$PROFILE/extensions"
+for d in "$DIR"/addons/*/; do
+  id=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["browser_specific_settings"]["gecko"]["id"])' "$d/manifest.json")
+  tmp=$(mktemp -d)
+  (cd "$d" && zip -qrX "$tmp/addon.xpi" .)
+  mv "$tmp/addon.xpi" "$PROFILE/extensions/$id.xpi" && rmdir "$tmp"
+  echo "  [ADDON] $id"
+done
 echo "Installed into $PROFILE. Restart Thunderbird."

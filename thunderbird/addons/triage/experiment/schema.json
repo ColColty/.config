@@ -1,0 +1,21 @@
+[
+  {
+    "namespace": "triage",
+    "functions": [
+      {
+        "name": "start",
+        "type": "function",
+        "async": true,
+        "description": "Create tags and the To Handle folder, and add row buttons to every message list.",
+        "parameters": []
+      },
+      {
+        "name": "wakeDue",
+        "type": "function",
+        "async": true,
+        "description": "Bring back snoozed emails whose time has come. Returns how many woke.",
+        "parameters": []
+      }
+    ]
+  }
+]

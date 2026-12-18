@@ -1,0 +1,27 @@
+{
+  "manifest_version": 2,
+  "name": "Undo Send (10s)",
+  "description": "Holds every sent email for 10 seconds. Click the toolbar button (or press Cmd+Shift+U) to cancel and reopen it.",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "undo-send-10s@local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": ["compose"],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_title": "Undo send",
+    "default_icon": "icon.svg",
+    "allowed_spaces": ["mail"]
+  },
+  "commands": {
+    "undo-send": {
+      "suggested_key": { "default": "Ctrl+Shift+U", "mac": "Command+Shift+U" },
+      "description": "Undo the last sent email"
+    }
+  }
+}
