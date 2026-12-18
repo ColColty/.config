@@ -112,7 +112,7 @@ r = js("""run(async () => {
   a3.threadTree.getRowAtIndex(i).querySelector('.triage-working').click(); await sleep(1500);
   return { s, on, offKw: kw(s) };
 })""")
-check("Working on it: tag on, stays in To Handle, orange pill", r["on"]["kw"] == "triage_working" and r["on"]["stays"] and "Working on it" in r["on"]["pill"], r["on"])
+check("Working on it: tag on, stays in To Handle, orange pill + bar", r["on"]["kw"] == "triage_working" and r["on"]["stays"] and "Working on it" in r["on"]["pill"] and "255, 159, 10" in r["on"]["bar"], r["on"])
 check("Working on it toggles off", r["offKw"] == "", r["offKw"])
 
 r = js("""run(async () => {

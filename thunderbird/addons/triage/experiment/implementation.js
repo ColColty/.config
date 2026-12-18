@@ -103,10 +103,12 @@ const STYLE = `
   color: #ff9f0a;
   background: color-mix(in srgb, #ff9f0a 18%, transparent);
 }
-#threadTree tr.card-layout:has(thread-card-tags[tags~="${KW.woke}"]) > td > .card-container {
+/* specific enough to beat the theme's unread bar: the state matters more than "unread" here */
+#threadTree[rows="thread-card"] tr.card-layout.card-layout.card-layout:has(thread-card-tags[tags~="${KW.woke}"]):not([data-properties~="dummy"]) > td > .card-container {
   box-shadow: inset 3px 0 0 #30b0c7 !important;
 }
-#threadTree tr.card-layout:has(thread-card-tags[tags~="${KW.working}"]) > td > .card-container {
+/* specific enough to beat the theme's unread bar: the state matters more than "unread" here */
+#threadTree[rows="thread-card"] tr.card-layout.card-layout.card-layout:has(thread-card-tags[tags~="${KW.working}"]):not([data-properties~="dummy"]) > td > .card-container {
   box-shadow: inset 3px 0 0 #ff9f0a !important;
 }
 `;
@@ -350,9 +352,10 @@ function openSnoozeMenu(win, anchor, index) {
     const item = doc.createXULElement("menuitem");
     item.setAttribute("label", opt.label);
     item.addEventListener("command", () => {
-      const acted = actedIndices(win, index);
-      snooze(targetHdrs(win, index), opt.wakeAt)
-        .then(() => afterAction(win, acted, true))
+      const hdrs = targetHdrs(win, index);
+      const nextHdr = jumpToNext(win, actedIndices(win, index));
+      snooze(hdrs, opt.wakeAt)
+        .then(() => afterAction(win, nextHdr))
         .catch(console.error);
     });
     popup.append(item);
@@ -369,9 +372,9 @@ function act(win, kind, index, anchor) {
   if (!hdrs.length) {
     return;
   }
-  const acted = actedIndices(win, index);
+  const nextHdr = jumpToNext(win, actedIndices(win, index));
   (kind == "settle" ? settle(hdrs) : toggleWorking(hdrs))
-    .then(() => afterAction(win, acted, kind == "settle"))
+    .then(() => afterAction(win, nextHdr))
     .catch(console.error);
 }
 
@@ -386,6 +389,19 @@ function isTyping(event) {
   );
 }
 
+/**
+ * Select one row the way Thunderbird's arrow keys do: the highlight moves at once and the email
+ * itself loads after a short pause (mailnews.threadpane_select_delay), so fast j/k stays instant.
+ */
+function selectRow(tree, index) {
+  if (typeof tree._selectSingle == "function") {
+    tree._selectSingle(index, true);
+  } else {
+    tree.selectedIndex = index;
+  }
+  tree.scrollToIndex(index);
+}
+
 /** Put keyboard focus in the message list and select a row (first, or last for `toEnd`). */
 function focusList(a3, toEnd = false) {
   const tree = a3.threadTree;
@@ -395,8 +411,7 @@ function focusList(a3, toEnd = false) {
   }
   const index = toEnd ? count - 1 : 0;
   tree.table.body.focus();
-  tree.selectedIndex = index;
-  tree.scrollToIndex(index);
+  selectRow(tree, index);
   return true;
 }
 
@@ -476,8 +491,7 @@ function inject(win) {
         return;
       }
       index = Math.max(0, Math.min(index, n - 1));
-      tree.selectedIndex = index;
-      tree.scrollToIndex(index);
+      selectRow(tree, index);
     };
     const halfPage = () => Math.max(1, Math.floor((tree.getLastVisibleIndex() - tree.getFirstVisibleIndex()) / 2));
     let handled = true;
@@ -523,7 +537,10 @@ function inject(win) {
       // s/r/w replace Thunderbird's star / mark-thread-read / watch-thread keys in the list.
       const kind = { s: "settle", r: "snooze", w: "working" }[key.toLowerCase()];
       const row = tree.getRowAtIndex(tree.currentIndex);
-      act(win, kind, null, row?.querySelector(".triage-snooze") ?? row ?? tree);
+      // anchor the Remind-me menu to the hover button if it's showing, else to the row itself
+      const button = row?.querySelector(".triage-snooze");
+      const visible = button && button.getBoundingClientRect().width > 0;
+      act(win, kind, null, visible ? button : row ?? tree);
     } else {
       handled = false;
     }
@@ -604,43 +621,67 @@ function actedIndices(win, index) {
   return index == null || selected.includes(index) ? [...selected] : [index];
 }
 
-/**
- * After Settle / Snooze, select and focus the email right under the acted-on one(s). In To Handle
- * those rows are gone, so the next email has moved up into the first one's place; elsewhere the
- * rows stay, so it is the row after the last one.
- */
-function afterAction(win, acted, moveFocus) {
+/** Is `win` showing the To Handle folder (where acted-on emails disappear)? */
+function showsToHandle(win) {
   const toHandle = findChild(MailServices.accounts.localFoldersServer.rootFolder, FOLDER_NAME);
-  const removed = !!toHandle && win.gFolder?.URI == toHandle.URI;
-  refreshToHandleViews();
-  if (!moveFocus || !acted.length) {
-    return;
+  return !!toHandle && win.gFolder?.URI == toHandle.URI;
+}
+
+/**
+ * Instantly select and focus the email right under the acted-on row(s), before any tagging or
+ * list rebuild happens. Returns that email's header so it can be re-selected after the rebuild.
+ */
+function jumpToNext(win, acted) {
+  const tree = win.threadTree;
+  const count = win.gDBView?.rowCount ?? 0;
+  if (!acted.length || !count) {
+    return null;
   }
-  const focusNext = () => {
-    const count = win.gDBView?.rowCount ?? 0;
-    if (!count) {
-      return;
+  let next = Math.max(...acted) + 1;
+  if (next >= count) {
+    // nothing below: in To Handle take the one above (the acted rows will vanish), elsewhere stay
+    if (!showsToHandle(win)) {
+      return null;
     }
-    const target = Math.min(removed ? Math.min(...acted) : Math.max(...acted) + 1, count - 1);
-    const tree = win.threadTree;
-    tree.selectedIndex = target;
-    tree.scrollToIndex(target);
-    tree.table.body.focus();
-  };
-  if (!removed) {
-    focusNext();
+    next = Math.min(...acted) - 1;
+  }
+  if (next < 0) {
+    return null;
+  }
+  const hdr = win.gDBView.getMsgHdrAt(next);
+  tree.table.body.focus();
+  selectRow(tree, next);
+  return hdr;
+}
+
+/** After the tags are written: rebuild To Handle lists and keep `nextHdr` selected in `win`. */
+function afterAction(win, nextHdr) {
+  const rebuilt = showsToHandle(win);
+  refreshToHandleViews();
+  if (!rebuilt || !nextHdr) {
     return;
   }
-  // wait for the rebuilt view (search over local copies: well under a second)
+  const reselect = () => {
+    let index = -1;
+    try {
+      index = win.gDBView.findIndexOfMsgHdr(nextHdr, true);
+    } catch (e) {
+      // not in the view any more
+    }
+    if (index >= 0) {
+      selectRow(win.threadTree, index);
+      win.threadTree.table.body.focus();
+    }
+  };
   const started = Date.now();
   const wait = () => {
     if (win.gViewWrapper?.searching && Date.now() - started < 3000) {
-      win.setTimeout(wait, 30);
+      win.setTimeout(wait, 20);
     } else {
-      win.setTimeout(focusNext, 30);
+      reselect();
     }
   };
-  win.setTimeout(wait, 30);
+  wait();
 }
 
 // ---------------------------------------------------------------- left bar (spaces toolbar)

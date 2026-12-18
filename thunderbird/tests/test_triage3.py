@@ -63,6 +63,23 @@ check("j in the list still moves down one", r["normal"] == 1, r["normal"])
 # Settle by button on row 2 of To Handle -> the email that was row 3 is selected + focused
 r = js("""run(async () => {
   await show(th.URI);
+  a3.threadTree.selectedIndex = 0; a3.threadTree.table.body.focus(); await sleep(300);
+  const t0 = performance.now(); fire(a3.document.activeElement, 'j');
+  const jSync = a3.threadTree.selectedIndex, jMs = performance.now() - t0;
+  const rowHighlighted = a3.threadTree.getRowAtIndex(1)?.classList.contains('selected');
+  await sleep(400);
+  const s1 = subj(1), s2 = subj(2);
+  fire(a3.document.activeElement, 's');
+  const sSync = subj(a3.threadTree.selectedIndex);
+  await sleep(1500);
+  return { jSync, jMs, rowHighlighted, s1, s2, sSync, after: subj(a3.threadTree.selectedIndex), gone: !subjects().includes(s1) };
+})""")
+check("j moves the highlight instantly (same tick)", r["jSync"] == 1 and r["rowHighlighted"] and r["jMs"] < 50, r)
+check("S jumps to the next email instantly, before the list rebuilds", r["sSync"] == r["s2"], r)
+check("after the rebuild the same next email stays selected", r["gone"] and r["after"] == r["s2"], r)
+
+r = js("""run(async () => {
+  await show(th.URI);
   a3.threadTree.selectedIndex = 0; await sleep(100);
   const s2 = subj(2), s3 = subj(3);
   a3.threadTree.getRowAtIndex(2).querySelector('.triage-settle').click(); await sleep(1500);
@@ -95,10 +112,10 @@ check("S does not also star the email (Thunderbird's own 's' key)", r["starred"]
 # Working on it does not move the selection
 r = js("""run(async () => {
   a3.threadTree.selectedIndex = 7; a3.threadTree.table.body.focus(); await sleep(100);
-  fire(a3.document.activeElement, 'w'); await sleep(1000);
-  return { selected: a3.threadTree.selectedIndex };
+  fire(a3.document.activeElement, 'w'); const immediate = a3.threadTree.selectedIndex; await sleep(1000);
+  return { immediate, selected: a3.threadTree.selectedIndex };
 })""")
-check("Working on it (W) keeps the selection where it is", r["selected"] == 7, r)
+check("Working on it (W) jumps to the next email instantly", r["immediate"] == 8 and r["selected"] == 8, r)
 
 print(f"\n{sum(results)}/{len(results)} checks passed")
 m.quit()

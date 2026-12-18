@@ -57,10 +57,12 @@ In Thunderbird: message list display options → **Cards view**; **View → Layo
   | `R` | ⏰ | **Remind me**: 1 h / 3 h / tomorrow 9:00 / Monday 9:00, then it comes back marked "Back from snooze" (not unread) |
   | `W` | ⚡ | **Working on it** (toggle): orange label + bar, stays in To Handle |
 
-  After Settle / Remind me, the email right under it is selected. On a collapsed thread the
-  action covers the whole thread; with several emails selected, all of them.
+  After Settle / Remind me / Working on it, the email right under it is selected **instantly**
+  (the list rebuild happens afterwards). On a collapsed thread the action covers the whole
+  thread; with several emails selected, all of them.
   `S`/`R`/`W` replace Thunderbird's star / mark-thread-read / watch-thread keys in the list.
 - **Vim keys** in the list: `j`/`k`, `gg`/`G`, `Ctrl-d`/`Ctrl-u`, `l`/`h` expand/collapse thread.
+  They move the highlight instantly, like the arrow keys; the email loads once you pause.
   `j`/`k`/`G` with nothing selected (or focus elsewhere in the window) jump into the list.
   They replace Thunderbird's `j` (junk) and `k` (kill thread) there.
 - **Left bar** (under Mail/Contacts/Calendar): To Handle, Inbox (all accounts), and Folders

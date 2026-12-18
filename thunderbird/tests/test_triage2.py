@@ -98,9 +98,19 @@ r = js("""run(async () => {
   a3.threadTree.selectedIndex = 0; a3.threadTree.table.body.focus(); await sleep(200);
   key('r'); await sleep(500);
   const p = a3.document.getElementById('triageSnoozeMenu'); const state = p?.state; p?.hidePopup();
-  return { state };
+  return { state, windowActive: Services.focus.activeWindow === w };
 })""")
-check("r opens the remind-me menu", r["state"] == "open", r["state"])
+check("r opens the remind-me menu", r["state"] == "open", r)
+
+r = js("""run(async () => {
+  const key = (k, o = {}) => a3.document.activeElement.dispatchEvent(new a3.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+  a3.threadTree.selectedIndex = 0; a3.threadTree.table.body.focus(); await sleep(600);
+  key('j'); await sleep(50); key('r');          // R right after j, while the email is still loading
+  await sleep(900);                             // the delayed load happens in here
+  const p = a3.document.getElementById('triageSnoozeMenu'); const state = p?.state; p?.hidePopup();
+  return { state, windowActive: Services.focus.activeWindow === w };
+})""")
+check("r right after j keeps the menu open while the email loads", r["state"] == "open", r)
 
 print(f"\n{sum(results)}/{len(results)} checks passed")
 m.quit()
