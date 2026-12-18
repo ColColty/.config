@@ -19,7 +19,8 @@ class Marionette:
         self.buf = b""
         self.msg_id = 0
         self._read()  # handshake
-        self.call("WebDriver:NewSession", {"capabilities": {}})
+        # "ignore": never auto-accept/dismiss the user's dialogs (the default dismisses them)
+        self.call("WebDriver:NewSession", {"capabilities": {"alwaysMatch": {"unhandledPromptBehavior": "ignore"}}})
         self.call("Marionette:SetContext", {"value": "chrome"})
 
     def _read(self):
