@@ -31,10 +31,10 @@ In Thunderbird: message list display options → **Cards view**; **View → Layo
 | `chrome/userContent.css` | Same theme: message-content styles |
 | `user.js` | Prefs (custom CSS on, names-only senders, background send, no calendar reminders, 4 spelling dictionaries) |
 | `addons/triage/` | **Triage (To Handle)**: folder, row buttons, keys, left-bar buttons (privileged add-on) |
-| `addons/undo-send/` | **Undo Send (10s)**: holds every sent email for 10 s (standard add-on API only) |
+| `addons/undo-send/` | **Undo Send (10s)**: holds every sent email for 10 s; never lets a send overlap a draft save (small privileged API) |
 | `scripts/unified-folders-offline.py` | Switch the unified folders to local search (fix below) |
 | `scripts/conversations-full-reply.py` | Make the Thunderbird Conversations bottom Reply buttons open the normal reply window |
-| `tests/` | Throwaway-profile test harness (Marionette): `repro.py` + `test_triage*.py` |
+| `tests/` | Throwaway-profile test harness (Marionette): `repro.py`, `repro_draft.py` + `test_triage*.py` |
 
 ### Theme tweaks (`AJUSTES LOCALES` in `userChrome.css`)
 
@@ -44,6 +44,14 @@ In Thunderbird: message list display options → **Cards view**; **View → Layo
 - Thread replies indented with a thin line; no account marker or Gmail "important" chevron.
 - **Loading bar**: Thunderbird's status-bar progress meter becomes a thin sliding bar across the
   top of the window while mail is being fetched.
+
+### Undo Send: leftover drafts
+
+Thunderbird reuses one send object per compose window. If you press Send while an autosave is still
+uploading (Gmail drafts can take 30 s+), the send takes it over and the newest draft is never
+deleted. Background sending makes this easy to hit. During the 10 s hold the add-on pauses autosave,
+and when the countdown ends it waits for any draft save still running (badge shows "…").
+`tests/repro_draft.py --undo --undo-delay 0 --background --overlap --big 40` checks it.
 
 ### Triage (To Handle)
 

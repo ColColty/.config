@@ -1,0 +1,31 @@
+[
+  {
+    "namespace": "undoSend",
+    "functions": [
+      {
+        "name": "pauseAutosave",
+        "type": "function",
+        "description": "Stop the compose window's autosave timer while a send is held.",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "resumeAutosave",
+        "type": "function",
+        "description": "Restart the autosave timer after an undo.",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "waitForDraftSave",
+        "type": "function",
+        "description": "Resolve once no draft save is running in the compose window (true), or after the time limit (false).",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "timeoutMs", "type": "integer" }
+        ]
+      }
+    ]
+  }
+]
