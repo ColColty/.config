@@ -1,0 +1,1432 @@
+/* =====================================================================
+   Thunderbird — tema "moderno" (estilo Gmail, minimalista y redondeado)
+   Instalación y detalles: ver README.md
+
+   Notas técnicas:
+   - userChrome.css es una hoja de "usuario": las reglas normales de
+     Thunderbird le ganan, por eso casi todo lleva !important.
+   - Escrito contra Thunderbird 161/162 (rama "release" de
+     github.com/thunderbird/thunderbird-desktop). Si una actualización
+     cambia la interfaz, puede que algún selector deje de funcionar.
+   - Colores con light-dark(claro, oscuro) para que no se rompa en modo oscuro.
+   ===================================================================== */
+
+:root {
+  /* Paleta */
+  --g-bg: light-dark(#f6f8fc, #1f1f1f);           /* fondo general (barra lateral, toolbar) */
+  --g-surface: light-dark(#ffffff, #2a2a2a);      /* lista de mensajes */
+  --g-read-row: light-dark(#f2f6fc, #262626);     /* fila de correo ya leído */
+  --g-hover-row: light-dark(#ffffff, #333333);
+  --g-selected-row: light-dark(#c2dbff, #394457);
+  --g-divider: light-dark(#e8ebf0, #3a3a3a);
+  --g-card-edge: light-dark(#d9dfe8, #3f3f3f);    /* borde de la lista, para separarla de la barra lateral */
+  /* Colores de los iconos de las barras (estilo "duotono de colores"; más claros en modo oscuro) */
+  --g-ic-morado: light-dark(#7F77DD, #AFA9EC);
+  --g-ic-azul: light-dark(#378ADD, #85B7EB);
+  --g-ic-ambar: light-dark(#E0901C, #FAC775);
+  --g-ic-verde: light-dark(#1D9E75, #5DCAA5);
+  --g-ic-rosa: light-dark(#D4537E, #ED93B1);
+  --g-ic-coral: light-dark(#D85A30, #F0997B);
+  --g-text: light-dark(#1f1f1f, #e3e3e3);
+  --g-text-soft: light-dark(#5f6368, #a8abaf);
+  --g-nav-selected: light-dark(#d3e3fd, #004a77);
+  --g-nav-selected-text: light-dark(#041e49, #c2e7ff);
+  --g-nav-hover: light-dark(rgba(31, 31, 31, 0.06), rgba(255, 255, 255, 0.08));
+  --g-compose: light-dark(#c2e7ff, #004a77);
+  --g-compose-hover: light-dark(#b3dcf7, #0b5a8a);
+  --g-compose-text: light-dark(#001d35, #c2e7ff);
+  --g-search-bg: light-dark(#e9eef6, #333537);
+
+  /* Esquinas más redondas en botones, campos y listas */
+  --button-border-radius: 8px !important;
+  --listbox-border-radius: 999px !important;
+  --panel-border-radius: 12px !important;
+
+  /* Iconos de carpetas grises en vez de amarillos (más sobrio) */
+  --folder-color-folder: var(--g-text-soft) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Fondo general: barra de herramientas, barra lateral y espacios
+   --------------------------------------------------------------------- */
+#unifiedToolbarContainer,
+#unifiedToolbar,
+unified-toolbar,
+#spacesToolbar,
+.spaces-toolbar,
+#folderPane,
+#folderPaneHeaderBar {
+  background-color: var(--g-bg) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+}
+
+#folderPane,
+#folderPaneSplitter,
+#threadPane {
+  border: none !important;
+}
+
+/* Transparente: el divisor mide 5px pero ocupa 1px y se monta 4px sobre la lista (margen
+   negativo y z-index 1, pane-splitter.css). Si se pinta, tapa el borde izquierdo y la esquina
+   redondeada de la tarjeta, que se ven cortados. */
+#folderPaneSplitter {
+  background-color: transparent !important;
+}
+
+/* ---------------------------------------------------------------------
+   Lista + mensaje = una sola tarjeta blanca, con las dos esquinas de arriba
+   redondeadas y un borde fino que la separa de la barra lateral (los correos
+   leídos tienen casi el mismo color que la barra).
+   --------------------------------------------------------------------- */
+/* Fondo detrás de los paneles (sin esto las esquinas redondeadas no se ven) */
+#paneLayout {
+  background-color: var(--g-bg) !important;
+}
+
+#threadPane,
+#messagePane,
+#accountCentralBrowser {
+  background-color: var(--g-surface) !important;
+  border-block-start: 1px solid var(--g-card-edge) !important;
+}
+
+#threadPane,
+#accountCentralBrowser {
+  border-inline-start: 1px solid var(--g-card-edge) !important;
+  border-start-start-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+/* Tres columnas: el mensaje cierra la tarjeta por la derecha */
+#paneLayout.layout-vertical #messagePane {
+  border-inline-end: 1px solid var(--g-card-edge) !important;
+  border-start-end-radius: 16px !important;
+}
+
+/* Mensaje abajo (vista clásica o ancha), panel del mensaje oculto o página de la cuenta:
+   la lista (o la página) cierra la tarjeta por la derecha */
+#paneLayout:not(.layout-vertical) #threadPane,
+#paneLayout.layout-vertical:has(#messagePane.collapsed-by-splitter) #threadPane,
+#accountCentralBrowser {
+  border-inline-end: 1px solid var(--g-card-edge) !important;
+  border-start-end-radius: 16px !important;
+}
+
+#paneLayout:not(.layout-vertical) #messagePane {
+  border-inline: 1px solid var(--g-card-edge) !important;
+}
+
+/* Margen a la derecha para que se vea la esquina derecha. Va en el panel de la derecha y no
+   como padding del contenedor: Thunderbird fija por código el ancho de los paneles al cambiar
+   el tamaño de la ventana (pane-splitter "resize-with-window", columna al 100 %) sin contar ese
+   padding, y la tarjeta quedaba cortada contra el borde de la ventana. */
+#paneLayout.layout-vertical #messagePane,
+#paneLayout:not(.layout-vertical) #threadPane,
+#paneLayout:not(.layout-vertical) #messagePane,
+#paneLayout.layout-vertical:has(#messagePane.collapsed-by-splitter) #threadPane,
+#accountCentralBrowser {
+  margin-inline-end: 10px !important;
+}
+
+/* Título de la lista ("Bandeja de entrada  15 mensajes"): con la esquina redondeada quedaba
+   pegado al borde; se alinea con los títulos de los grupos por fecha ("HOY", "AYER"). */
+#threadPaneHeaderBar {
+  padding-inline-start: 16px !important;
+}
+
+/* Botón "Filtro rápido": sin la rayita gris de la izquierda (el indicador de encendido de Thunderbird, que
+   apagado se veía como un elemento vacío). Encendido se nota porque se abre la barra de filtros, y el botón
+   queda con un fondo suave del color de acento. */
+#threadPaneQuickFilterButton {
+  --button-pressed-indicator-padding: 0px;
+}
+
+#threadPaneQuickFilterButton::before {
+  display: none !important;
+}
+
+#threadPaneQuickFilterButton[aria-pressed="true"] {
+  background-color: color-mix(in srgb, AccentColor 14%, transparent) !important;
+  color: AccentColor !important;
+}
+
+/* ---------------------------------------------------------------------
+   Buscador global (arriba) y filtro de mensajes: tipo "píldora"
+   --------------------------------------------------------------------- */
+global-search-bar,
+search-bar,
+#qfb-qs-textbox {
+  --button-border-radius: 999px !important;
+  --search-padding: 12px !important;
+  --search-buttons-padding: 40px !important;
+  --search-bar-background: var(--g-search-bg) !important;
+  --search-bar-focus-background: var(--g-surface) !important;
+  --search-bar-border-color: transparent !important;
+  --focus-outline-color: transparent !important;
+}
+
+/* Buscador de arriba, más tipo Apple: lupa a la izquierda, más aire antes del texto, gris neutro,
+   anillo del color de acento del Mac al hacer clic, y el atajo ⌘K como una fichita suave a la derecha.
+   La barra está en un shadow DOM: se cambia con sus variables, con un ::before en el elemento (la lupa)
+   y con el texto "Buscar… ⌘ K", que sí está en el DOM normal (span.kbd-container). */
+global-search-bar {
+  position: relative;
+  block-size: 36px !important;
+  min-block-size: 36px !important;
+  /* Thunderbird usa --search-padding para el margen izquierdo de lo que se escribe Y para el alto de la barra
+     (alto = 1.2em + 2 × el valor). min(34px, 30%): a lo ancho el 30% es del ancho de la barra, así que da 34px
+     (después de la lupa); a lo alto es el 30% de los 36px de la barra, unos 11px. */
+  --search-padding: min(34px, 30%) !important;
+  --search-buttons-padding: 12px !important;  /* la lupa de la derecha se quita */
+  --search-button-show: none !important;
+  --search-bar-background: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24)) !important;
+  --search-bar-focus-background: light-dark(#ffffff, #1c1c1e) !important;
+  --focus-outline-color: color-mix(in srgb, AccentColor 45%, transparent) !important;
+  --search-outline-offset: 0px !important;
+  --search-field-placeholder: light-dark(rgba(60, 60, 67, 0.6), rgba(235, 235, 245, 0.6)) !important;
+}
+
+global-search-bar::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 14px;
+  inset-block-start: 50%;
+  inline-size: 14px;
+  block-size: 14px;
+  translate: 0 -50%;
+  pointer-events: none;
+  background-color: var(--search-field-placeholder);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Ccircle cx='112' cy='112' r='80' fill='none' stroke='black' stroke-width='22'/%3E%3Cline x1='169' y1='169' x2='224' y2='224' stroke='black' stroke-linecap='round' stroke-width='22'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "Buscar…" alineado con lo que se escribe (Thunderbird lo pone a 1ch del borde) */
+global-search-bar .kbd-container {
+  gap: 0 !important;
+  padding-inline-start: calc(36px - 1ch) !important;
+}
+
+/* ⌘ y K juntas en una sola fichita gris, a la derecha */
+global-search-bar .kbd-container kbd {
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+  font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  text-transform: none !important;
+  padding: 3px 1px !important;
+}
+
+global-search-bar .kbd-container kbd:first-of-type {
+  margin-inline-start: auto !important;
+  padding-inline-start: 6px !important;
+  border-start-start-radius: 6px !important;
+  border-end-start-radius: 6px !important;
+}
+
+global-search-bar .kbd-container kbd:last-of-type {
+  padding-inline-end: 6px !important;
+  border-start-end-radius: 6px !important;
+  border-end-end-radius: 6px !important;
+}
+
+/* ---------------------------------------------------------------------
+   Botón "Nuevo mensaje" estilo "Redactar"
+   --------------------------------------------------------------------- */
+#folderPaneWriteMessage {
+  background-color: var(--g-compose) !important;
+  color: var(--g-compose-text) !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 14px 22px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  fill: var(--g-compose-text) !important;
+  stroke: var(--g-compose-text) !important;
+}
+
+#folderPaneWriteMessage:hover {
+  background-color: var(--g-compose-hover) !important;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15) !important;
+}
+
+#folderPaneGetMessages,
+#folderPaneMoreButton {
+  border-radius: 999px !important;
+}
+
+/* ---------------------------------------------------------------------
+   Panel de carpetas: filas tipo píldora, selección azul suave
+   --------------------------------------------------------------------- */
+#folderTree li > .container {
+  border-radius: 0 999px 999px 0 !important;
+  margin-inline-end: 12px !important;
+  border: none !important;
+  color: var(--g-text) !important;
+}
+
+#folderTree li > .container:hover {
+  background-color: var(--g-nav-hover) !important;
+}
+
+#folderTree li.selected > .container,
+#folderTree:focus-within li.selected > .container {
+  background-color: var(--g-nav-selected) !important;
+  color: var(--g-nav-selected-text) !important;
+  font-weight: 600 !important;
+}
+
+/* Título de la cuenta y de "Todas las carpetas" más discretos */
+#folderTree > li > .mode-container {
+  border: none !important;
+}
+
+#folderTree > li > .mode-container > .mode-name {
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  color: var(--g-text-soft) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Contadores de no leídos: número simple, sin "globo" gris */
+#folderTree .folder-count-badge.unread-count {
+  background-color: transparent !important;
+  border: none !important;
+  color: inherit !important;
+  font-weight: 700 !important;
+  font-size: 0.9em !important;
+}
+
+/* ---------------------------------------------------------------------
+   Lista de mensajes (vista de tarjetas) → filas planas tipo Gmail
+   --------------------------------------------------------------------- */
+#threadTree[rows="thread-card"] {
+  padding-block: 0 !important;
+  --new-subject-color: inherit !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout > td {
+  padding: 0 !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout > td > .card-container {
+  border: none !important;
+  border-block-end: 1px solid var(--g-divider) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding-inline: 12px 8px !important;
+  background-color: var(--g-row-bg) !important;
+}
+
+/* Fondo según estado (el orden importa: el último gana) */
+#threadTree[rows="thread-card"] .card-layout {
+  --g-row-bg: var(--g-read-row);
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] {
+  --g-row-bg: var(--g-surface);
+}
+#threadTree[rows="thread-card"] .card-layout:hover {
+  --g-row-bg: var(--g-hover-row);
+}
+#threadTree[rows="thread-card"] .card-layout:hover > td > .card-container {
+  box-shadow:
+    inset 1px 0 0 #dadce0,
+    inset -1px 0 0 #dadce0,
+    0 1px 2px 0 rgba(60, 64, 67, 0.3),
+    0 1px 3px 1px rgba(60, 64, 67, 0.15) !important;
+  z-index: 2 !important;
+}
+#threadTree[rows="thread-card"] .card-layout.selected {
+  --g-row-bg: var(--g-selected-row);
+}
+
+/* Tipografía: leído = normal, no leído = negrita (como Gmail) */
+#threadTree[rows="thread-card"] .card-container :is(.sender, .subject, .date) {
+  font-weight: 400 !important;
+  color: var(--g-text) !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container :is(.sender, .subject, .date) {
+  font-weight: 700 !important;
+}
+
+#threadTree[rows="thread-card"] .card-container .date {
+  font-size: 0.85rem !important;
+  opacity: 1 !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="unread"]) .card-container .date {
+  color: var(--g-text-soft) !important;
+}
+
+/* Ocultar el botón de tres puntos hasta pasar el mouse por encima */
+#threadTree[rows="thread-card"] .card-layout:not(:hover) .tree-button-more {
+  opacity: 0 !important;
+}
+
+/* Estrella y marca de "Importante" de Gmail a la izquierda, una al lado de la otra y centradas
+   en la tarjeta, como en Gmail (pequeñas: estrella de 14px, marca de 15px).
+   - Van en la columna del punto de no leído de Thunderbird (el punto se oculta: el fondo blanco y
+     la negrita ya dicen que no está leído), ensanchada a 36px.
+   - La estrella está en el código dentro de la fila del asunto, a la derecha; se saca de ahí con
+     position: absolute respecto a la tarjeta (por eso la columna del contenido y la fila del
+     asunto pasan a position: static).
+   - La marca es un ::after de esa columna: solo el contorno, gris como la estrella vacía, y
+     amarilla y rellena cuando el complemento importante-gmail/ le puso la etiqueta
+     "gmail_importante". Con un clic se marca o desmarca en Gmail (lo hace el complemento).
+   - Se oculta el icono de etiqueta que Thunderbird pondría a la derecha por esa etiqueta. */
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .read-status-column {
+  inline-size: 36px !important;
+  margin-inline-end: 8px !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .read-status {
+  display: none !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) :is(.thread-card-column:not(.read-status-column), .thread-card-dynamic-row) {
+  position: static !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .button-star {
+  position: absolute !important;
+  inset-inline-start: 12px !important;
+  inset-block-start: 50% !important;
+  transform: translateY(-50%) !important;
+  inline-size: 20px !important;
+  block-size: 20px !important;
+  min-inline-size: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 14px !important;
+  z-index: 1 !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .read-status-column::after {
+  content: "" !important;
+  display: block !important;
+  margin-block: auto !important;
+  inline-size: 15px !important;
+  block-size: 12px !important;
+  cursor: pointer !important;
+  background-color: color-mix(in srgb, currentColor 35%, transparent) !important;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 14'%3E%3Cpath d='M2 2h10l4 5-4 5H2l4-5z' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"], :has(thread-card-tags[tags~="gmail_importante"])) .read-status-column:hover::after {
+  background-color: color-mix(in srgb, currentColor 65%, transparent) !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:has(thread-card-tags[tags~="gmail_importante"]) .read-status-column::after {
+  background-color: light-dark(#F2B400, #FAC775) !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 14'%3E%3Cpath d='M2 2h10l4 5-4 5H2l4-5z' fill='black' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+}
+
+#threadTree[rows="thread-card"] thread-card-tags[tags="gmail_importante"] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   Grupos por fecha: "HOY", "AYER", "ÚLTIMOS 7 DÍAS"…
+   Es la vista "Agrupados por orden" de Thunderbird (ordenando por fecha):
+   botón de opciones de la lista de mensajes → Agrupados por orden.
+   La fila del grupo mide lo mismo que un correo, porque Thunderbird calcula
+   el desplazamiento con filas iguales (achicarla descuadra la lista). Por eso
+   el título va abajo, como un subtítulo con aire encima, igual que "ETIQUETAS".
+   --------------------------------------------------------------------- */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"] > td > .card-container,
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"]:is(:hover, .selected, .current) > td > .card-container {
+  background-color: var(--g-surface) !important;
+  box-shadow: none !important;
+  border-block-end: 1px solid var(--g-divider) !important;
+  align-content: end !important;
+  padding-block: 0 5px !important;
+  padding-inline: 16px 10px !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"] .thread-card-dynamic-row {
+  grid-template: "subject sort button" auto / auto 1fr auto !important;
+  align-items: baseline !important;
+  column-gap: 8px !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"] .card-container .subject {
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--g-text-soft) !important;
+}
+
+/* "3 mensajes no leídos de 12": pequeño y gris, al lado del título */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"] .sort-header-details {
+  font-size: 0.8rem !important;
+  font-weight: 400 !important;
+  color: var(--g-text-soft) !important;
+  opacity: 0.8;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"] .sort-header-details > span {
+  font-weight: 600 !important;
+}
+
+/* La flecha para plegar el grupo solo aparece al pasar el mouse */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"]:not(:hover, .selected) .thread-card-button {
+  opacity: 0 !important;
+}
+
+/* El título del grupo se pone azul si está seleccionado (teclado) */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="dummy"].selected .card-container .subject {
+  color: light-dark(#0b57d0, #a8c7fa) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Barra de filtros rápidos (Filtrar mensajes + botones)
+   --------------------------------------------------------------------- */
+#quick-filter-bar {
+  background-color: var(--g-surface) !important;
+  border-block-end: 1px solid var(--g-divider) !important;
+  padding: 6px 8px !important;
+}
+
+/* Grupo de botones (no leídos, destacados, contactos, etiquetas, adjuntos) sin marco */
+#quick-filter-bar .button-group {
+  border: none !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  gap: 2px !important;
+}
+
+#quick-filter-bar button {
+  border-radius: 999px !important;
+  border-color: transparent !important;
+  background-color: transparent !important;
+}
+
+#quick-filter-bar button:hover {
+  background-color: var(--g-nav-hover) !important;
+}
+
+#quick-filter-bar button[aria-pressed="true"] {
+  background-color: var(--g-nav-selected) !important;
+  color: var(--g-nav-selected-text) !important;
+}
+
+/* Sin la rayita gris a la izquierda de cada botón de filtro (indica "activado", pero el fondo azul
+   ya lo muestra) y sin el espacio que dejaba */
+#quick-filter-bar .check-button {
+  --button-pressed-indicator-padding: 0px !important;
+}
+
+#quick-filter-bar .check-button::before {
+  display: none !important;
+}
+
+/* Iconos del filtro rápido: Phosphor "duotone" (phosphor-icons.com, licencia MIT; ver iconos-phosphor/),
+   los mismos de la barra de la conversación, cada botón con su color. Van como máscara: la parte tenue
+   del duotono (opacidad 0.2 en el SVG) queda como color suave y el trazo como color pleno. */
+#quick-filter-bar :is(#qfb-sticky, #qfb-unread, #qfb-starred, #qfb-inaddrbook, #qfb-tags, #qfb-attachment) {
+  background-image: none !important;
+}
+
+#quick-filter-bar :is(#qfb-sticky, #qfb-unread, #qfb-starred, #qfb-inaddrbook, #qfb-tags, #qfb-attachment)::before {
+  display: block !important;
+  content: "" !important;
+  position: absolute !important;
+  inset-block: 0 !important;
+  inset-inline-start: var(--button-padding, 6px) !important;
+  margin: auto 0 !important;
+  inline-size: 20px !important;
+  block-size: 20px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--g-icono-color) !important;
+  mask: var(--g-icono-filtro) center / contain no-repeat !important;
+}
+
+#qfb-sticky { /* fijar filtros */
+  --g-icono-color: var(--g-ic-morado);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,98.34a8,8,0,0,0,0-11.31L169,26.34a8,8,0,0,0-11.31,0L100.39,83.8S72.64,69.93,43,93.85a8,8,0,0,0-.65,11.91l107.9,107.89a8,8,0,0,0,12-.83c8.39-11.16,21.57-34.09,10.11-57Z' opacity='0.2'/%3E%3Cpath d='M229.66,98.34a8,8,0,0,0,0-11.31L169,26.34a8,8,0,0,0-11.31,0L100.39,83.8S72.64,69.93,43,93.85a8,8,0,0,0-.65,11.91l107.9,107.89a8,8,0,0,0,12-.83c8.39-11.16,21.57-34.09,10.11-57Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='96.29' y1='159.71' x2='48' y2='208' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#qfb-unread { /* no leídos */
+  --g-icono-color: var(--g-ic-azul);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpolygon points='224 56 128 144 32 56 224 56' opacity='0.2'/%3E%3Cpath d='M32,56H224a0,0,0,0,1,0,0V192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56A0,0,0,0,1,32,56Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpolyline points='224 56 128 144 32 56' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#qfb-starred { /* destacados */
+  --g-icono-color: var(--g-ic-ambar);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128,189.09l54.72,33.65a8.4,8.4,0,0,0,12.52-9.17l-14.88-62.79,48.7-42A8.46,8.46,0,0,0,224.27,94L160.36,88.8,135.74,29.2a8.36,8.36,0,0,0-15.48,0L95.64,88.8,31.73,94a8.46,8.46,0,0,0-4.79,14.83l48.7,42L60.76,213.57a8.4,8.4,0,0,0,12.52,9.17Z' opacity='0.2'/%3E%3Cpath d='M128,189.09l54.72,33.65a8.4,8.4,0,0,0,12.52-9.17l-14.88-62.79,48.7-42A8.46,8.46,0,0,0,224.27,94L160.36,88.8,135.74,29.2a8.36,8.36,0,0,0-15.48,0L95.64,88.8,31.73,94a8.46,8.46,0,0,0-4.79,14.83l48.7,42L60.76,213.57a8.4,8.4,0,0,0,12.52,9.17Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#qfb-inaddrbook { /* contactos */
+  --g-icono-color: var(--g-ic-verde);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,32H64a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V40A8,8,0,0,0,208,32ZM136,144a32,32,0,1,1,32-32A32,32,0,0,1,136,144Z' opacity='0.2'/%3E%3Ccircle cx='136' cy='112' r='32' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='72' x2='56' y2='72' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='128' x2='56' y2='128' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='184' x2='56' y2='184' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpath d='M88,168a60,60,0,0,1,96,0' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Crect x='40' y='48' width='192' height='160' rx='8' transform='translate%28264 -8%29 rotate%2890%29' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#qfb-tags { /* etiquetas */
+  --g-icono-color: var(--g-ic-rosa);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z' opacity='0.2'/%3E%3Cpath d='M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Ccircle cx='84' cy='84' r='12'/%3E%3C/svg%3E");
+}
+
+#qfb-attachment { /* adjuntos */
+  --g-icono-color: var(--g-ic-coral);
+  --g-icono-filtro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M198.63,86.63a32,32,0,0,0-45.26-45.26L54.06,142.06a48,48,0,0,0,67.88,67.88L204,128l-23.25-23.25Z' opacity='0.2'/%3E%3Cpath d='M160,80,76.69,164.69a16,16,0,0,0,22.63,22.62L198.63,86.63a32,32,0,0,0-45.26-45.26L54.06,142.06a48,48,0,0,0,67.88,67.88L204,128' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------------
+   Barra de espacios (iconos de la izquierda: correo, contactos, agenda…)
+   --------------------------------------------------------------------- */
+.spaces-toolbar {
+  --spaces-button-active-bg-color: var(--g-nav-selected) !important;
+  --spaces-button-active-text-color: var(--g-nav-selected-text) !important;
+}
+
+.spaces-toolbar-button {
+  border-radius: 16px !important;
+}
+
+/* Iconos de la barra de espacios: Phosphor duotone con color, como los de la barra de filtros
+   (los mismos colores --g-ic-*). Thunderbird pone el dibujo con "content" en el <img> de cada botón;
+   aquí el <img> queda vacío y se pinta con background-color recortado por una máscara (mask), que
+   respeta la parte suave del duotone. */
+:is(#mailButton, #addressBookButton, #calendarButton, #tasksButton, #chatButton, #settingsButton, #collapseButton) img {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E") !important;
+  background-color: var(--g-icono-color) !important;
+  mask: var(--g-icono-espacio) center / contain no-repeat !important;
+}
+
+#mailButton {
+  --g-icono-color: var(--g-ic-azul);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpolygon points='224 56 128 144 32 56 224 56' opacity='0.2'/%3E%3Cpath d='M32,56H224a0,0,0,0,1,0,0V192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56A0,0,0,0,1,32,56Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpolyline points='224 56 128 144 32 56' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#addressBookButton {
+  --g-icono-color: var(--g-ic-verde);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208,32H64a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V40A8,8,0,0,0,208,32ZM136,144a32,32,0,1,1,32-32A32,32,0,0,1,136,144Z' opacity='0.2'/%3E%3Ccircle cx='136' cy='112' r='32' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='72' x2='56' y2='72' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='128' x2='56' y2='128' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='32' y1='184' x2='56' y2='184' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpath d='M88,168a60,60,0,0,1,96,0' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Crect x='40' y='48' width='192' height='160' rx='8' transform='translate(264 -8) rotate(90)' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#calendarButton {
+  --g-icono-color: var(--g-ic-rosa);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M40,88H216V48a8,8,0,0,0-8-8H48a8,8,0,0,0-8,8Z' opacity='0.2'/%3E%3Crect x='40' y='40' width='176' height='176' rx='8' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='176' y1='24' x2='176' y2='56' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='80' y1='24' x2='80' y2='56' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cline x1='40' y1='88' x2='216' y2='88' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Ccircle cx='128' cy='132' r='12'/%3E%3Ccircle cx='172' cy='132' r='12'/%3E%3Ccircle cx='84' cy='172' r='12'/%3E%3Ccircle cx='128' cy='172' r='12'/%3E%3Ccircle cx='172' cy='172' r='12'/%3E%3C/svg%3E");
+}
+
+#tasksButton {
+  --g-icono-color: var(--g-ic-morado);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect x='40' y='40' width='176' height='176' rx='8' opacity='0.2'/%3E%3Cpolyline points='88 136 112 160 168 104' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Crect x='40' y='40' width='176' height='176' rx='8' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#chatButton {
+  --g-icono-color: var(--g-ic-ambar);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M223.5,186A72,72,0,0,0,163.94,80.11h0A72,72,0,0,1,96,176c-1.32,0-2.63,0-3.94-.11h0A72.05,72.05,0,0,0,194,215.5l27.76,8.16a8,8,0,0,0,9.93-9.93Z' opacity='0.2'/%3E%3Cpath d='M32.5,138A72,72,0,1,1,62,167.5l-27.76,8.16a8,8,0,0,1-9.93-9.93Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpath d='M163.94,80.11A72,72,0,0,1,223.5,186l8.16,27.76a8,8,0,0,1-9.93,9.93L194,215.5A72.05,72.05,0,0,1,92.06,175.89' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#settingsButton {
+  --g-icono-color: var(--g-ic-coral);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M230.1,108.76,198.25,90.62c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.61,104.61,0,0,0,162,32L130,49.89c-1.34,0-2.69,0-4,0L94,32A104.58,104.58,0,0,0,59.89,51.25l-.16,36c-.7,1.12-1.37,2.26-2,3.41l-31.84,18.1a99.15,99.15,0,0,0,0,38.46l31.85,18.14c.64,1.16,1.31,2.29,2,3.41l.12,36A104.61,104.61,0,0,0,94,224l32-17.87c1.34,0,2.69,0,4,0L162,224a104.58,104.58,0,0,0,34.08-19.25l.16-36c.7-1.12,1.37-2.26,2-3.41l31.84-18.1A99.15,99.15,0,0,0,230.1,108.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z' opacity='0.2'/%3E%3Ccircle cx='128' cy='128' r='40' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpath d='M130.05,206.11c-1.34,0-2.69,0-4,0L94,224a104.61,104.61,0,0,1-34.11-19.2l-.12-36c-.71-1.12-1.38-2.25-2-3.41L25.9,147.24a99.15,99.15,0,0,1,0-38.46l31.84-18.1c.65-1.15,1.32-2.29,2-3.41l.16-36A104.58,104.58,0,0,1,94,32l32,17.89c1.34,0,2.69,0,4,0L162,32a104.61,104.61,0,0,1,34.11,19.2l.12,36c.71,1.12,1.38,2.25,2,3.41l31.85,18.14a99.15,99.15,0,0,1,0,38.46l-31.84,18.1c-.65,1.15-1.32,2.29-2,3.41l-.16,36A104.58,104.58,0,0,1,162,224Z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+#collapseButton {
+  --g-icono-color: var(--g-ic-azul);
+  --g-icono-espacio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpolygon points='200 208 120 128 200 48 200 208' opacity='0.2'/%3E%3Cpolygon points='200 208 120 128 200 48 200 208' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3Cpolyline points='120 208 40 128 120 48' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='16'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------------
+   Vista del mensaje abierto: encabezado limpio tipo Gmail
+   (estilos de mail/themes/shared/mail/messageHeader.css)
+   --------------------------------------------------------------------- */
+#messagepanebox,
+#msgHeaderView,
+#messageHeader {
+  background-color: var(--g-surface) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#messageHeader {
+  padding: 18px 20px 10px !important;
+  row-gap: 10px !important;
+  /* Avatar grande, como en Gmail */
+  --recipient-avatar-size: 40px !important;
+  --recipient-avatar-background-color: light-dark(#d3e3fd, #004a77) !important;
+  --recipient-avatar-color: light-dark(#041e49, #c2e7ff) !important;
+  --message-header-label-opacity: 1 !important;
+}
+
+/* Asunto arriba de todo, grande y sin negrita
+   (#messageHeader es una cuadrícula: "order" lo sube al primer lugar) */
+#headerSubjectSecurityContainer {
+  order: -1 !important;
+}
+
+#expandedsubjectBox,
+.message-header-large-subject #expandedsubjectBox {
+  font-size: 1.6em !important;
+  line-height: 1.3 !important;
+  font-weight: 400 !important;
+  color: var(--g-text) !important;
+}
+
+/* Iniciales del avatar en negrita */
+#expandedfromBox .recipient-avatar {
+  font-weight: 600 !important;
+  font-size: 1.05rem !important;
+}
+
+/* "Para", fecha y etiquetas de campos en gris suave */
+#messageHeader .message-header-label,
+#messageHeader .message-header-datetime {
+  color: var(--g-text-soft) !important;
+  font-weight: 400 !important;
+}
+
+/* Botones (Responder, Reenviar, Archivar…): sin borde, tipo píldora */
+#messageHeader .message-header-view-button,
+#messageHeader .message-header-view-button > .toolbarbutton-menubutton-button,
+#messageHeader .message-header-view-button > .toolbarbutton-menubutton-dropmarker {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#messageHeader .message-header-view-button {
+  border-radius: 999px !important;
+  padding-inline: 8px !important;
+  color: var(--g-text-soft) !important;
+}
+
+#messageHeader .message-header-view-button:not([disabled]):is(:hover, [open]) {
+  background-color: var(--g-nav-hover) !important;
+  color: var(--g-text) !important;
+}
+
+#messageHeader .header-buttons-container {
+  gap: 2px !important;
+}
+
+/* Etiquetas (tags) del mensaje como píldoras */
+#messageHeader .tag {
+  border-radius: 999px !important;
+  padding: 1px 10px !important;
+  font-size: 0.85em !important;
+}
+
+/* Barra de adjuntos más limpia */
+#attachmentBar,
+#attachmentView {
+  background-color: var(--g-surface) !important;
+  border-color: var(--g-divider) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Panel de carpetas organizado como Gmail:
+   1) arriba las carpetas del sistema, en el orden de Gmail
+   2) un título "ETIQUETAS"
+   3) las etiquetas (carpetas propias) con icono de etiqueta de color.
+      Los colores se guardan en <perfil>/folderTree.json (ver colores.py).
+
+   Los ids de las filas son "all-" + base64(URI de la carpeta)
+   (FolderPaneUtils.makeRowID); así se apunta a Destacados e Importantes.
+   --------------------------------------------------------------------- */
+
+/* La lista de la cuenta pasa a ser flex para poder reordenar con "order" */
+#folderTree li[data-server-type="imap"] > ul {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="inbox"]     { order: -10 !important; }
+#folderTree li[data-server-type="imap"] > ul > li:is([id$="L1tHbWFpbF0vRGVzdGFjYWRvcw=="], [id$="W0dtYWlsXS9EZXN0YWNhZG9z"], [id$="R21haWxdL0Rlc3RhY2Fkb3M="], [id$="L1tHbWFpbF0vU3RhcnJlZA=="], [id$="W0dtYWlsXS9TdGFycmVk"], [id$="R21haWxdL1N0YXJyZWQ="]) { order: -9 !important; }
+#folderTree li[data-server-type="imap"] > ul > li:is([id$="L1tHbWFpbF0vSW1wb3J0YW50ZXM="], [id$="W0dtYWlsXS9JbXBvcnRhbnRlcw=="], [id$="R21haWxdL0ltcG9ydGFudGVz"], [id$="L1tHbWFpbF0vSW1wb3J0YW50"], [id$="W0dtYWlsXS9JbXBvcnRhbnQ="], [id$="R21haWxdL0ltcG9ydGFudA=="]) { order: -8 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="sent"]      { order: -7 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="drafts"]    { order: -6 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="templates"] { order: -5 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="archive"]   { order: -4 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="junk"]      { order: -3 !important; }
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="trash"]     { order: -2 !important; }
+
+/* Título "ETIQUETAS" justo debajo de la Papelera (la última del sistema) */
+#folderTree li[data-server-type="imap"] > ul > li[data-folder-type="trash"]::after {
+  content: "Etiquetas";
+  display: block;
+  margin: 18px 0 6px;
+  padding-inline-start: 22px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--g-text-soft);
+}
+
+/* Etiquetas: icono de etiqueta relleno con el color de la carpeta */
+#folderTree li[data-server-type="imap"] li:not([data-folder-type]) > .container > .icon {
+  content: var(--icon-tag) !important;
+  fill: var(--icon-color, var(--g-text-soft)) !important;
+  stroke: var(--icon-color, var(--g-text-soft)) !important;
+}
+
+/* Destacados: estrella amarilla. Importantes: etiqueta amarilla (como Gmail) */
+/* Se reconocen por el final del id de la fila: "all-" + base64(URI de la carpeta). Como el base64 de la
+   parte final ("/[Gmail]/Destacados") depende solo de cómo cae respecto a grupos de 3 letras, basta con
+   3 variantes por nombre, y así sirve para cualquier cuenta de Gmail (en español o en inglés). */
+/* (con el mismo prefijo que la regla de etiquetas para ganarle en especificidad) */
+#folderTree li[data-server-type="imap"] li:not([data-folder-type]):is([id$="L1tHbWFpbF0vRGVzdGFjYWRvcw=="], [id$="W0dtYWlsXS9EZXN0YWNhZG9z"], [id$="R21haWxdL0Rlc3RhY2Fkb3M="], [id$="L1tHbWFpbF0vU3RhcnJlZA=="], [id$="W0dtYWlsXS9TdGFycmVk"], [id$="R21haWxdL1N0YXJyZWQ="]) > .container > .icon {
+  content: var(--icon-star) !important;
+  --icon-color: #f4b400 !important;
+  fill: #f4b400 !important;
+  stroke: #e2a300 !important;
+}
+#folderTree li[data-server-type="imap"] li:not([data-folder-type]):is([id$="L1tHbWFpbF0vSW1wb3J0YW50ZXM="], [id$="W0dtYWlsXS9JbXBvcnRhbnRlcw=="], [id$="R21haWxdL0ltcG9ydGFudGVz"], [id$="L1tHbWFpbF0vSW1wb3J0YW50"], [id$="W0dtYWlsXS9JbXBvcnRhbnQ="], [id$="R21haWxdL0ltcG9ydGFudA=="]) > .container > .icon {
+  --icon-color: #f4b400 !important;
+  fill: #f4b400 !important;
+  stroke: #e2a300 !important;
+}
+
+/* Importantes y Todos sin contador de no leídos ni negrita: en Gmail son vistas de la cuenta, así que sus no
+   leídos son los mismos de la bandeja y de las etiquetas, contados otra vez (pedido: "no tiene sentido ver 7 en
+   importantes y en bandeja de entrada ni uno"). Se reconocen igual que arriba, por el final del id
+   (variantes de "/[Gmail]/Importantes", "Important", "Todos" y "All%20Mail": en la URI el espacio va como %20). */
+#folderTree li[data-server-type="imap"] li:is([id$="L1tHbWFpbF0vSW1wb3J0YW50ZXM="], [id$="W0dtYWlsXS9JbXBvcnRhbnRlcw=="], [id$="R21haWxdL0ltcG9ydGFudGVz"], [id$="L1tHbWFpbF0vSW1wb3J0YW50"], [id$="W0dtYWlsXS9JbXBvcnRhbnQ="], [id$="R21haWxdL0ltcG9ydGFudA=="], [id$="L1tHbWFpbF0vVG9kb3M="], [id$="W0dtYWlsXS9Ub2Rvcw=="], [id$="R21haWxdL1RvZG9z"], [id$="L1tHbWFpbF0vQWxsJTIwTWFpbA=="], [id$="W0dtYWlsXS9BbGwlMjBNYWls"], [id$="R21haWxdL0FsbCUyME1haWw="]) > .container > .folder-count-badge.unread-count {
+  display: none !important;
+}
+#folderTree li[data-server-type="imap"] li:is([id$="L1tHbWFpbF0vSW1wb3J0YW50ZXM="], [id$="W0dtYWlsXS9JbXBvcnRhbnRlcw=="], [id$="R21haWxdL0ltcG9ydGFudGVz"], [id$="L1tHbWFpbF0vSW1wb3J0YW50"], [id$="W0dtYWlsXS9JbXBvcnRhbnQ="], [id$="R21haWxdL0ltcG9ydGFudA=="], [id$="L1tHbWFpbF0vVG9kb3M="], [id$="W0dtYWlsXS9Ub2Rvcw=="], [id$="R21haWxdL1RvZG9z"], [id$="L1tHbWFpbF0vQWxsJTIwTWFpbA=="], [id$="W0dtYWlsXS9BbGwlMjBNYWls"], [id$="R21haWxdL0FsbCUyME1haWw="]) > .container > .name {
+  font-weight: normal !important;
+}
+
+/* El asunto empezaba 3px más a la derecha que el remitente: Thunderbird le pone ese margen y, además, la
+   fila del asunto deja antes una columna para el botón de hilo (solo se ve en los hilos con respuestas,
+   filas .children) con 3px de separación aunque esté vacía. Alineados con el remitente. */
+#threadTree[rows="thread-card"] .thread-card-subject-container {
+  padding-inline-start: 0 !important;
+}
+
+#threadTree[rows="thread-card"] .card-layout:not(.children) .thread-card-subject-container {
+  margin-inline-start: calc(-1 * var(--thread-card-content-gap)) !important;
+}
+
+/* Un poco más de aire entre filas */
+#folderTree li > .container {
+  min-block-size: 30px !important;
+}
+
+/* ---------------------------------------------------------------------
+   Vista del mensaje: más aire
+   --------------------------------------------------------------------- */
+#messageHeader {
+  row-gap: 14px !important;
+  padding-block: 22px 14px !important;
+}
+
+#messageHeader .message-header-view-button {
+  padding-inline: 6px !important;
+}
+
+/* Sin línea dura entre el encabezado y el cuerpo */
+#mail-notification-top {
+  border-block-end: none !important;
+}
+#attachment-splitter[state="collapsed"]:not(:hover) {
+  border-block-end-color: var(--g-divider) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Pestañas: tipo píldora, la activa blanca con sombra suave
+   (estilos de mail/themes/shared/mail/tabmail.css)
+   --------------------------------------------------------------------- */
+#tabs-toolbar {
+  background-color: var(--g-bg) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 6px 8px 6px !important;
+}
+
+.tabmail-tab {
+  border-radius: 10px !important;
+  margin-inline-end: 4px !important;
+  box-shadow: none !important;
+}
+
+.tabmail-tab .tab-background {
+  border-radius: 10px !important;
+  border: none !important;
+  background-image: none !important;
+}
+
+.tabmail-tab .tab-background[selected],
+:root[lwtheme] .tabmail-tab .tab-background[selected] {
+  background-color: var(--g-surface) !important;
+  background-image: none !important;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.15), 0 1px 3px 1px rgba(60, 64, 67, 0.08) !important;
+}
+
+.tabmail-tab:hover .tab-background:not([selected]) {
+  background-color: var(--g-nav-hover) !important;
+}
+
+/* Sin la rayita de color sobre la pestaña activa */
+.tab-line {
+  display: none !important;
+}
+
+.tab-content {
+  padding-inline: 12px 8px !important;
+  min-block-size: 34px !important;
+}
+
+.tabmail-tab[selected] .tab-label {
+  font-weight: 500 !important;
+  color: var(--g-text) !important;
+}
+
+.tabmail-tab:not([selected]) .tab-label {
+  color: var(--g-text-soft) !important;
+}
+
+button.tab-close-button {
+  border-radius: 999px !important;
+}
+
+/* ---------------------------------------------------------------------
+   Barra de dirección de las pestañas web (p. ej. la tienda de complementos)
+   --------------------------------------------------------------------- */
+.contentTabToolbox {
+  background-color: var(--g-surface) !important;
+  background-image: none !important;
+  border: none !important;
+  border-block-end: 1px solid var(--g-divider) !important;
+  padding-inline: 6px !important;
+}
+
+.contentTabUrlInput {
+  appearance: none !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background-color: var(--g-search-bg) !important;
+  color: var(--g-text-soft) !important;
+  min-block-size: 32px !important;
+  margin: 6px 8px !important;
+  padding-inline-end: 16px !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Candado dentro de la píldora (se corre para dejar sitio al borde redondo) */
+.contentTabSecurity {
+  inset-inline-start: 22px !important;
+}
+.contentTabSecurity[src] + .contentTabUrlInput {
+  padding-inline-start: 34px !important;
+}
+.contentTabSecurity:not([src]) + .contentTabUrlInput {
+  padding-inline-start: 16px !important;
+}
+
+/* Botones atrás / adelante redondos */
+.contentTabToolbox .nav-button {
+  border-radius: 999px !important;
+  border: none !important;
+  padding: 6px !important;
+  margin: 6px 0 !important;
+}
+
+/* ---------------------------------------------------------------------
+   Ventana de redacción (Escribir / Responder / Reenviar), al estilo de la
+   tarjeta "Mensaje nuevo" de Gmail: franja de arriba gris azulada con el
+   título, campos blancos sin cajas con una línea gris fina que cruza toda la
+   fila, y las herramientas abajo: la barra de formato como una píldora gris
+   clara y debajo la fila de "Enviar" (azul, en píldora) y "Adjuntar".
+   (El complemento cita-gmail/ la abre como tarjeta abajo a la derecha.)
+   --------------------------------------------------------------------- */
+#MsgHeadersToolbar,
+#FormatToolbox,
+#messageArea,
+#attachmentArea {
+  background-color: var(--g-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Herramientas abajo, como Gmail. La caja de arriba (#compose-toolbox) tiene la barra de título y la de
+   botones; con display: contents sus hijos pasan a ser hijos directos de la ventana (que es una columna
+   flex), y con order la barra de botones baja al final, debajo del texto, los adjuntos y la barra de
+   formato. La barra de título se queda arriba. */
+#compose-toolbox {
+  display: contents !important;
+}
+
+#compose-toolbox::after {
+  display: none !important;
+}
+
+#compose-notification-bottom {
+  order: 1 !important;
+}
+
+#composeToolbar2 {
+  order: 2 !important;
+}
+
+#status-bar {
+  order: 3 !important;
+}
+
+/* Barra de estado de la ventana de redactar (avance del envío) sin línea ni franja gris */
+#msgcomposeWindow #status-bar {
+  border: none !important;
+  background-color: var(--g-surface) !important;
+}
+
+/* Franja de arriba (el título) del gris azulado del encabezado "Mensaje nuevo" de Gmail */
+#compose-toolbox > #titlebar {
+  background-color: light-dark(#f2f6fc, #2b2d31) !important;
+}
+
+/* Fila de botones de abajo, en blanco como el resto de la tarjeta */
+#compose-toolbox > toolbar {
+  background-color: var(--g-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* margin 0: en Mac Thunderbird la sube 22px para que tape la barra de título (que ya no tiene debajo) */
+#composeToolbar2 {
+  margin: 0 !important;
+  padding: 4px 16px 12px !important;
+}
+
+/* "Adjuntar" justo después de "Enviar", como el clip de Gmail (Thunderbird lo pone al final, a la derecha) */
+#composeToolbar2 > #button-send {
+  order: -2;
+}
+
+#composeToolbar2 > #button-attach {
+  order: -1;
+}
+
+/* Sin "Cifrar": sin una clave OpenPGP configurada solo muestra un candado tachado. Quien sí cifre sus
+   correos puede borrar esta regla. */
+#composeToolbar2 > :is(#button-encryption, #button-encryption-options) {
+  display: none !important;
+}
+
+#composeToolbar2 toolbarbutton,
+#composeToolbar2 .toolbarbutton-menubutton-button,
+#composeToolbar2 .toolbarbutton-menubutton-dropmarker {
+  border-radius: 999px !important;
+}
+
+/* Sin la rayita curva "(" entre un botón y su flechita de menú */
+#composeToolbar2 .toolbarbutton-menubutton-button,
+#composeToolbar2 .toolbarbutton-menubutton-dropmarker {
+  border-color: transparent !important;
+}
+
+/* Enviar: píldora azul como en Gmail */
+#button-send {
+  background-color: light-dark(#0b57d0, #a8c7fa) !important;
+  color: light-dark(#ffffff, #062e6f) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 4px 18px 4px 12px !important;
+  margin-inline-end: 10px !important;
+  font-weight: 600 !important;
+}
+
+#button-send:not([disabled]):hover {
+  background-color: light-dark(#0842a0, #c2e7ff) !important;
+  box-shadow:
+    0 1px 2px rgba(60, 64, 67, 0.3),
+    0 1px 3px 1px rgba(60, 64, 67, 0.15) !important;
+}
+
+#button-send .toolbarbutton-icon {
+  fill: transparent !important;
+  stroke: currentColor !important;
+}
+
+/* Encabezado (Remitente, Para, Asunto) como en Gmail: filas sin espacio entre ellas, la del remitente
+   de 34px y sin línea, las de Para/Cc/Cco y Asunto de 40px con una línea gris fina abajo que cruza toda la
+   fila (bajo la palabra y el campo), y las palabras a la izquierda. */
+#MsgHeadersToolbar {
+  position: relative;
+  padding: 4px 16px 0 0 !important;
+}
+
+/* La primera columna (la X para quitar Cc/Cco, que sale al pasar el mouse) de 20px: hace de margen */
+.aw-firstColBox {
+  padding: 0 !important;
+  inline-size: 20px !important;
+}
+
+#top-gradient-box,
+.address-row:not(.hidden),
+#subject-box {
+  min-block-size: 40px !important;
+  align-items: center !important;
+  margin-block: 0 !important;
+  margin-inline-end: 0 !important;
+}
+
+#top-gradient-box {
+  min-block-size: 34px !important;
+}
+
+#recipientsContainer {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* La línea es un fondo de 1px (y no un borde) para que empiece en la palabra y no en la columna de la X */
+.address-row:not(.hidden),
+#subject-box {
+  background-image: linear-gradient(var(--g-divider), var(--g-divider)) !important;
+  background-size: calc(100% - 20px) 1px !important;
+  background-position: right bottom !important;
+  background-repeat: no-repeat !important;
+}
+
+#identityLabel-box,
+.address-label-container,
+#subjectLabel-box {
+  align-items: center !important;
+  margin: 0 !important;
+  padding-inline-end: 8px !important;
+}
+
+/* Thunderbird las alinea a la derecha con pack="end", con !important en sus estilos internos (que siempre
+   ganan): un margen automático a la derecha las lleva a la izquierda igual. */
+#identityLabel,
+.address-label-container label,
+#subjectLabel {
+  text-align: start !important;
+  margin: 0 !important;
+  margin-inline-end: auto !important;
+}
+
+#identityLabel,
+.address-label-container label {
+  color: light-dark(#444746, #c4c7c5) !important;
+}
+
+/* "Asunto" más claro, como el texto de ejemplo del campo en Gmail */
+#subjectLabel {
+  color: var(--g-text-soft) !important;
+}
+
+#msgIdentity {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--g-text) !important;
+  margin-inline-start: 0 !important;
+}
+
+/* "Cc Cco" a la derecha de la fila "Para", como en Gmail (Thunderbird los pone en la fila del remitente):
+   4px de margen + 34px de la fila del remitente = donde empieza la fila "Para". Sin la rayita de antes. */
+#extraAddressRowsArea {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-start: 38px;
+  block-size: 40px;
+}
+
+#extraAddressRowsArea::before {
+  display: none !important;
+}
+
+#toAddrContainer {
+  padding-inline-end: 110px !important;
+}
+
+#msgIdentity:hover {
+  background-color: var(--g-nav-hover) !important;
+}
+
+/* Campos sin caja ni línea propia (la línea es la de la fila) */
+.address-container,
+#msgSubject {
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  margin-inline-start: 0 !important;
+}
+
+#msgSubject {
+  min-block-size: 0 !important;
+  padding-inline-start: 0 !important;
+  font-size: 1.05em !important;
+}
+
+/* Direcciones como píldoras redondas */
+.address-pill {
+  border-radius: 999px !important;
+  padding-inline: 10px !important;
+}
+
+.address-pill:not([selected]) {
+  background-color: light-dark(#e8f0fe, #394457) !important;
+}
+
+/* Barra de formato: píldora gris clara, abajo (después del texto y los adjuntos), como en Gmail.
+   La ventana es una cuadrícula con zonas con nombre; se reordenan las filas. */
+#composeContentBox {
+  grid-template:
+    "contacts contacts-splitter headers" minmax(auto, var(--headersSplitter-height))
+    "contacts contacts-splitter headers-splitter" min-content
+    "contacts contacts-splitter message" minmax(33%, 1fr)
+    "contacts contacts-splitter attachment-splitter" min-content
+    "contacts contacts-splitter attachment-area" min-content
+    "contacts contacts-splitter format-toolbar" min-content
+    / minmax(auto, var(--contactsSplitter-width)) min-content minmax(auto, 1fr) !important;
+}
+
+#FormatToolbox {
+  padding: 8px 16px 4px !important;
+  border: none !important;
+}
+
+#FormatToolbar {
+  background-color: light-dark(#f1f3f4, #303134) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 2px 12px !important;
+}
+
+#FormatToolbar toolbarbutton,
+#FormatToolbar > menulist {
+  border-radius: 999px !important;
+}
+
+/* Separador entre encabezado y texto: invisible (la fila del asunto ya tiene su línea). Sigue ahí para
+   arrastrarlo y cambiar el alto del encabezado. */
+#headersSplitter {
+  border-color: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Texto del mensaje con margen a los lados */
+#messageArea {
+  padding-inline: 12px !important;
+}
+
+/* Adjuntos de la ventana de redacción, como tarjetas (igual que los adjuntos del correo abierto):
+   "1 adjunto · 36,4 kB" en gris en vez de la píldora azul, y cada archivo en una tarjeta blanca
+   redondeada con borde fino, en vez de la franja gris con filas planas. */
+#attachmentArea {
+  border-block-start: 1px solid var(--g-divider) !important;
+}
+
+#attachmentArea > summary {
+  padding: 10px 16px 6px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  color: var(--g-text) !important;
+  font-weight: 500 !important;
+}
+
+#attachmentToggle {
+  color: var(--g-text-soft) !important;
+}
+
+#attachmentBucketSize {
+  background-color: transparent !important;
+  color: var(--g-text-soft) !important;
+  font-weight: 400 !important;
+  font-size: 0.95em !important;
+  padding: 0 !important;
+}
+
+#attachmentBucketSize::before {
+  content: "· ";
+}
+
+#attachmentBucket {
+  background-color: var(--g-surface) !important;
+  color: var(--g-text) !important;
+  border: none !important;
+  padding: 2px 14px 12px !important;
+  gap: 8px !important;
+}
+
+#attachmentBucket .attachmentItem {
+  align-items: center !important;
+  max-inline-size: 340px !important;
+  padding: 7px 12px 7px 10px !important;
+  background-color: var(--g-surface) !important;
+  border: 1px solid var(--g-card-edge) !important;
+  border-radius: 12px !important;
+  color: var(--g-text) !important;
+}
+
+#attachmentBucket .attachmentItem:hover {
+  background-color: var(--g-nav-hover) !important;
+}
+
+#attachmentBucket .attachmentItem[selected],
+#attachmentBucket:focus .attachmentItem[selected] {
+  background-color: var(--g-nav-selected) !important;
+  border-color: transparent !important;
+  color: var(--g-nav-selected-text) !important;
+}
+
+/* Sin el anillo de foco de Thunderbird: sobre la tarjeta redondeada se veía como un doble borde */
+#attachmentBucket .attachmentItem,
+#attachmentBucket:focus .attachmentItem[current="true"] {
+  outline: none !important;
+}
+
+/* X para quitar el adjunto: un <span class="tm-quitar"> que el complemento "Redactar como Gmail"
+   (cita-gmail/experimento) agrega a cada tarjeta y que atiende el clic; mientras el puntero está
+   encima le pone tm-sobre-x a la tarjeta. Sin ese complemento no aparece.
+   OJO: la ventana de redactar solo deja cargar imágenes chrome: y moz-icon: (su Content-Security-Policy
+   no incluye data:, a diferencia de la ventana principal), así que aquí no sirven los iconos data: del
+   resto del tema: se usa la X de Thunderbird, coloreada con -moz-context-properties. */
+#attachmentBucket .attachmentItem > .tm-quitar {
+  display: block !important;
+  flex: 0 0 auto !important;
+  inline-size: 22px !important;
+  block-size: 22px !important;
+  margin-inline: 8px -5px !important;
+  border-radius: 50% !important;
+  background: url("chrome://messenger/skin/icons/new/compact/close.svg") center / 16px no-repeat !important;
+  -moz-context-properties: stroke, fill-opacity !important;
+  stroke: var(--g-text-soft) !important;
+  fill-opacity: 1 !important;
+}
+
+#attachmentBucket .attachmentItem[tm-sobre-x] > .tm-quitar {
+  background-color: color-mix(in srgb, var(--g-text) 12%, transparent) !important;
+  stroke: var(--g-text) !important;
+}
+
+#attachmentBucket .attachmentcell-icon {
+  inline-size: 20px !important;
+  block-size: 20px !important;
+}
+
+#attachmentBucket .attachmentcell-name,
+#attachmentBucket .attachmentcell-extension {
+  font-weight: 500 !important;
+}
+
+#attachmentBucket .attachmentcell-size {
+  margin-inline-start: 10px !important;
+  color: var(--g-text-soft) !important;
+  opacity: 1 !important;
+}
+
+/* =====================================================================
+   AJUSTES LOCALES (added for this Mac) — clearer hierarchy in the message list
+   To undo: delete everything from this comment to the end of the file.
+   ===================================================================== */
+
+/* Dark mode: read rows recede, unread rows stand out (the theme's two greys were almost identical) */
+:root {
+  --g-read-row: light-dark(#f2f6fc, #1e1e1e) !important;
+  --g-surface: light-dark(#ffffff, #2b2b2d) !important;
+  --g-hover-row: light-dark(#ffffff, #303033) !important;
+  --g-selected-row: light-dark(#c2dbff, #2f3f5c) !important;
+  --g-divider: light-dark(#e8ebf0, #2c2c2e) !important;
+}
+
+/* 1. Subject no longer cut off on the left (the theme pulled it 3px outside its box) */
+#threadTree[rows="thread-card"] .card-layout:is(.children, :not(.children)) .card-container .thread-card-subject-container {
+  margin-inline-start: 0 !important;
+  padding-inline-start: 0 !important;
+}
+#threadTree[rows="thread-card"] .card-container .sender {
+  padding-inline-start: 0 !important;
+}
+
+/* 2. Typography: sender > subject > date */
+#threadTree[rows="thread-card"] .card-container .sender {
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  color: var(--g-text) !important;
+}
+#threadTree[rows="thread-card"] .card-container .subject {
+  font-size: 0.95rem !important;
+  font-weight: 400 !important;
+  color: light-dark(#3c4043, #c4c7c5) !important;
+}
+#threadTree[rows="thread-card"] .card-container .date {
+  font-size: 0.8rem !important;
+  font-weight: 400 !important;
+  color: var(--g-text-soft) !important;
+}
+
+/* Read mail: quieter */
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="unread"], .selected) .card-container :is(.sender, .subject) {
+  opacity: 0.78 !important;
+}
+
+/* Unread mail: bold, bright, with a blue bar on the left edge */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .sender {
+  font-weight: 700 !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .subject {
+  font-weight: 600 !important;
+  color: var(--g-text) !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"] .card-container .date {
+  font-weight: 600 !important;
+  color: AccentColor !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]) > td > .card-container {
+  box-shadow: inset 3px 0 0 AccentColor !important;
+}
+
+/* Hover: the theme's light-grey outline looks harsh in dark mode */
+#threadTree[rows="thread-card"] .card-layout:hover > td > .card-container {
+  box-shadow: none !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]):hover > td > .card-container {
+  box-shadow: inset 3px 0 0 AccentColor !important;
+}
+
+/* 3. No account marker; a blue dot before the sender only on unread mail */
+#threadTree[rows="thread-card"] .card-container .account-indicator {
+  display: none !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="unread"]:not([data-properties~="dummy"]) .card-container .sender::before {
+  content: "" !important;
+  display: inline-block !important;
+  inline-size: 8px !important;
+  block-size: 8px !important;
+  border-radius: 50% !important;
+  background-color: AccentColor !important;
+  margin-inline-end: 7px !important;
+  vertical-align: middle !important;
+  position: relative !important;
+  inset-block-start: -1px !important;
+}
+
+/* 4. Remove the Gmail "important" marker (only works with the optional Gmail add-on); keep just the star */
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .read-status-column::after {
+  display: none !important;
+}
+#threadTree[rows="thread-card"] .card-layout:not([data-properties~="dummy"]) .read-status-column {
+  inline-size: 22px !important;
+  margin-inline-end: 6px !important;
+}
+
+/* 5. Replies inside an open thread: indented, without the dot/line drawn over the star */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td {
+  padding-inline-start: 22px !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td::before,
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td::after {
+  display: none !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td > .card-container {
+  border-inline-start: 2px solid light-dark(#dadce0, #3a3a3c) !important;
+}

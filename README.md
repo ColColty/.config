@@ -58,6 +58,7 @@ To remove the symlinks (keeps your dotfiles repo intact):
 | `sketchybar/` | `~/.config/sketchybar/` | Sketchybar status bar |
 | `tmux/` | `~/.config/tmux/` + `~/.tmux.conf` | Tmux configuration |
 | `bin/` | `~/bin/` | Custom shell scripts |
+| `thunderbird/` | Thunderbird profile `chrome/` (via `thunderbird/install.sh`) | Thunderbird theme ([details](thunderbird/README.md)) |
 
 ## macOS-Specific Setup
 
